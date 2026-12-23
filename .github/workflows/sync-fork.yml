@@ -1,0 +1,34 @@
+name: Sync fork from upstream
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 每天 UTC 03:00，即北京时间 11:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-fork
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward to upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/RxinnotRstar/Rxinns-video-museum.git
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date, nothing to sync."
+            exit 0
+          fi
+          git merge --ff-only upstream/main
+          git push origin main
