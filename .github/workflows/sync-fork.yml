@@ -16,19 +16,11 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Fast-forward to upstream
+      # 用 GitHub 服务端接口合并，不下载 6.3 GB 仓库；
+      # 本地分支与上游分岔时会自动生成合并提交，不会覆盖本仓库自己的改动。
+      - name: Merge upstream into fork (server-side)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add upstream https://github.com/RxinnotRstar/Rxinns-video-museum.git
-          git fetch upstream main
-          if git merge-base --is-ancestor upstream/main HEAD; then
-            echo "Already up to date, nothing to sync."
-            exit 0
-          fi
-          git merge --ff-only upstream/main
-          git push origin main
+          gh api -X POST "repos/${{ github.repository }}/merge-upstream" \
+            -f branch=main --jq '.merge_type, .base_branch, .message'
